@@ -4,6 +4,9 @@ use std::process::{Command, Output};
 
 use tempfile::TempDir;
 
+#[path = "cli/worktreeinclude.rs"]
+mod worktreeinclude;
+
 struct Repo {
     home: TempDir,
     root: PathBuf,

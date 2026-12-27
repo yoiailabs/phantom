@@ -12,6 +12,7 @@
 )]
 
 mod git;
+mod include;
 pub mod skill;
 mod workspace;
 
@@ -272,6 +273,17 @@ impl Repository {
     }
 
     pub fn create(&self, name: &str, base: Option<&str>, note: String) -> Result<Workspace> {
+        self.create_with_includes(name, base, note, true)
+    }
+
+    /// Set `include` to false to skip `.worktreeinclude` for this creation.
+    pub fn create_with_includes(
+        &self,
+        name: &str,
+        base: Option<&str>,
+        note: String,
+        include: bool,
+    ) -> Result<Workspace> {
         workspace::validate_name(name)?;
         workspace::validate_note(&note)?;
         let _guard = self.lock()?;
@@ -296,6 +308,11 @@ impl Repository {
                 "Choose an XDG_DATA_HOME outside this repository's checkouts".into(),
             ));
         }
+        let primary = include::primary(self, &registered);
+        let includes = match &primary {
+            Some(primary) if include => include::prepare(self, primary)?,
+            _ => None,
+        };
         fs::create_dir_all(&data)?;
         if data.canonicalize()? != data {
             return Err(Error::Refused(
@@ -339,6 +356,19 @@ impl Repository {
         self.save(&ws).map_err(|error| Error::Refused(format!(
             "Created checkout at {} but could not record it: {error}. Inspect it with git worktree list.", ws.path.display()
         )))?;
+        if let Some(primary) = primary {
+            include::remember(&self.admin(&ws)?, &primary).map_err(|error| Error::Refused(format!(
+                "Created workspace {name:?}, but could not record its primary checkout: {error}. Inspect it with phantom show {name}."
+            )))?;
+        }
+        if let Some(files) = includes {
+            files.copy_to(&ws.path).map_err(|error| {
+                Error::Refused(format!(
+                    "Created workspace {name:?}, but the .worktreeinclude copy was incomplete: {}. Inspect it with phantom show {name}.",
+                    error.to_string().escape_debug()
+                ))
+            })?;
+        }
         Ok(ws)
     }
 }
