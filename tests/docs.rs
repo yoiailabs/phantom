@@ -38,6 +38,27 @@ fn both_guides_use_the_same_phantom_examples_and_include_the_entire_cli() {
 }
 
 #[test]
+fn create_help_and_manuals_explain_worktreeinclude_and_its_opt_out() {
+    let help = Command::new(env!("CARGO_BIN_EXE_phantom"))
+        .args(["help", "create"])
+        .output()
+        .unwrap();
+    assert!(help.status.success());
+    let help = String::from_utf8(help.stdout).unwrap();
+    for (name, text) in [
+        ("create help", help.as_str()),
+        ("English README", EN),
+        ("Japanese README", JA),
+        ("CLI reference", include_str!("../docs/commands.md")),
+        ("agent skill", SKILL),
+    ] {
+        for term in [".worktreeinclude", "--no-include"] {
+            assert!(text.contains(term), "{name} is missing {term}");
+        }
+    }
+}
+
+#[test]
 fn skill_matches_the_binary_without_network_or_git() {
     let temp = tempfile::tempdir().unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_phantom"))

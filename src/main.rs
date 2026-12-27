@@ -40,6 +40,9 @@ enum Action {
         /// Record why this workspace exists. Use - to read stdin.
         #[arg(long, value_name = "TEXT")]
         note: Option<String>,
+        /// Skip copying ignored files selected by the primary checkout's .worktreeinclude.
+        #[arg(long)]
+        no_include: bool,
     },
     /// Run COMMAND in a workspace with the original arguments and standard streams.
     Exec {
@@ -187,11 +190,17 @@ fn run(cli: Cli) -> Result<u8> {
             };
             reply(json, &json!({"name":ws.name, "note":ws.note}), || ws.note)
         }
-        Action::Create { name, base, note } => {
-            let ws = Repository::open()?.create(
+        Action::Create {
+            name,
+            base,
+            note,
+            no_include,
+        } => {
+            let ws = Repository::open()?.create_with_includes(
                 &name,
                 base.as_deref(),
                 note.map(note_input).transpose()?.unwrap_or_default(),
+                !no_include,
             )?;
             reply(json, &ws, || ws.path.display().to_string())
         }

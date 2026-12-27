@@ -1,6 +1,6 @@
 # Phantom
 
-Give each coding task a name, a clean directory and a note explaining why it
+Give each coding task a name, a separate directory and a note explaining why it
 exists. Run commands by name without leaving your current directory. Phantom
 uses Git worktrees underneath; it does not launch agents, open PRs or merge code.
 
@@ -71,6 +71,29 @@ phantom config set base develop
 phantom config unset base
 phantom remove preview
 ```
+
+## Copy local settings on creation
+
+Available in [source builds](#build-from-source), not in `v9.0.0-preview.1`.
+To bring local settings into new workspaces, put a `.worktreeinclude` file
+at the root of the primary checkout. For example:
+
+```gitignore
+/.env
+config/**/*.local
+!config/prod.local
+```
+
+`phantom create` copies the root `.env` and matching files under `config/`
+except `config/prod.local`. Only files Git ignores in **both** the primary
+checkout and the new workspace qualify. Copies are independent, not synced.
+Even an unchanged copy blocks removal until you move it out. Phantom skips
+copying if it can't verify the primary checkout or if a sparse checkout
+leaves out tracked files.
+
+Review the patterns before sharing local data with a task. To skip the file
+entirely, run `phantom create review --no-include`.
+[Matching rules and recovery](docs/commands.md#copying-ignored-files).
 
 ## Clean up
 

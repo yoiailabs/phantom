@@ -39,6 +39,39 @@ pub(crate) fn probe(dir: &Path, args: &[&str]) -> Result<Option<String>> {
     probe_bytes(git_command(dir), args)?.map(text).transpose()
 }
 
+// Send one NUL-delimited batch without shell quoting, pathspec magic, argv
+// limits or a pipe that could deadlock while Git writes its response.
+pub(crate) fn retain_ignored(dir: &Path, paths: &mut Vec<std::path::PathBuf>) -> Result<()> {
+    use std::io::{BufWriter, Seek, Write};
+    use std::os::unix::ffi::OsStrExt;
+    if paths.is_empty() {
+        return Ok(());
+    }
+    let mut input = tempfile::tempfile_in(dir)?;
+    {
+        let mut writer = BufWriter::new(&input);
+        for path in paths.iter() {
+            writer.write_all(b"./")?;
+            writer.write_all(path.as_os_str().as_bytes())?;
+            writer.write_all(b"\0")?;
+        }
+        writer.flush()?;
+    }
+    input.rewind()?;
+    let mut git = git_command(dir);
+    git.stdin(input);
+    // The caller already excludes tracked paths and gitlinks. --no-index
+    // keeps a literal wildcard in a filename from matching a tracked path.
+    let raw =
+        probe_bytes(git, &["check-ignore", "--no-index", "-z", "--stdin"])?.unwrap_or_default();
+    let ignored: std::collections::HashSet<_> = raw
+        .split(|&b| b == 0)
+        .filter_map(|path| path.strip_prefix(b"./"))
+        .collect();
+    paths.retain(|p| ignored.contains(p.as_os_str().as_bytes()));
+    Ok(())
+}
+
 // A clean stat cache can hide same-size edits with restored mtimes. Start
 // with HEAD and no stat data so Git compares content using its own filters.
 pub(crate) fn tracked_files_changed(dir: &Path) -> Result<bool> {
@@ -98,6 +131,12 @@ fn git_command(dir: &Path) -> Command {
         "core.fsmonitor=false",
     ])
     .env("GIT_TERMINAL_PROMPT", "0");
+    // Internal pathspecs are explicit; check-ignore even rejects a global
+    // literal override. Leave the caller's environment intact for exec.
+    git.env_remove("GIT_LITERAL_PATHSPECS")
+        .env_remove("GIT_GLOB_PATHSPECS")
+        .env_remove("GIT_NOGLOB_PATHSPECS")
+        .env_remove("GIT_ICASE_PATHSPECS");
     git
 }
 

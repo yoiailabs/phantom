@@ -8,14 +8,14 @@ inside the child argument list. `exec` always passes child streams through.
 ## Workspaces
 
 ```text
-phantom create NAME [--base BRANCH] [--note TEXT|-]
+phantom create NAME [--base BRANCH] [--note TEXT|-] [--no-include]
 phantom list
 phantom show NAME
 phantom path NAME
 phantom exec NAME -- COMMAND [ARG...]
 ```
 
-- `create` makes a clean workspace and prints its absolute path. Names are
+- `create` makes a workspace and prints its absolute path. Names are
   case-sensitive and unique across all checkouts of this repository. Use up to
   128 UTF-8 bytes of letters, digits, `_`, `-`, `.`, and `/`. Do not start with
   `-`, use `..`, leave empty components, start or end components with `.`, or
@@ -61,6 +61,57 @@ fails instead of silently changing base. Phantom does not fetch branch updates
 or pull. Git can still retrieve missing objects in a partial clone. If remote
 information is stale, update it separately or set the desired branch explicitly.
 A local repository without a conventional default can set its base once.
+
+## Copying ignored files
+
+On `create`, Phantom reads `.worktreeinclude` from the root of the primary
+checkout, even when you run it in a subdirectory. The file can be local or
+committed. `--base` chooses the starting commit, not the source of the rules
+or files. No rules means no extra copies. Before running unfamiliar code,
+use `phantom create review --no-include` to skip reading the rules and
+copying files for this creation.
+
+From another Phantom workspace, `create` uses the **current** rules and files
+in the original primary checkout, not the workspace's own copies. If Phantom
+can't verify that checkout (for example, it moved, the repository is bare,
+or you ran `create` from a manual or older worktree with no record), creation
+proceeds without copies. Run from the primary checkout to use its rules.
+
+```gitignore
+/.env
+config/**/*.local
+!config/prod.local
+```
+
+- Use one case-sensitive, gitignore-style pattern per line. Blank lines and
+  `#` comments are ignored. `/` at the start anchors a pattern to the root;
+  `*` matches within a component, `**/` spans zero or more directories, and a
+  trailing `/` selects a directory's contents. `!` excludes a path. The last
+  match for each path wins; an excluded directory blocks its whole subtree.
+  Escape a leading `#` or `!` with a backslash. Braces are literal; there is
+  no shell expansion.
+- A match must be an untracked regular file Git ignores in **both** checkouts.
+  For example, if only your local `.gitignore` ignores `.env`, first make sure
+  the chosen base ignores it too. Git's standard excludes, including the
+  repository's `info/exclude`, apply. The example selects the root `.env` and
+  `*.local` under `config/`, except `config/prod.local`.
+- Copies keep their relative paths and owner execute bit, without group or
+  other permissions. Phantom never overwrites files or follows symlinks to
+  copy data. It skips Git metadata, `.gitignore` files, submodules and nested
+  repositories, including bare mirrors. If a name on disk differs from the
+  spelling Git checked (for example, `A` instead of `a`), Phantom treats
+  that path as a non-match and continues with the other files.
+- If the new workspace has any skipped index entries (as in a sparse checkout),
+  Phantom skips **all** copies: absent tracked files or ignore rules can make a
+  copy unsafe.
+- Changes are never synced back. Files are not added to the index or
+  recorded in notes. Review broad patterns: ignored files can contain
+  secrets or large build outputs. Even unchanged copies block [removal](#removal).
+- Use a regular UTF-8 rules file of at most 64 KiB with no NUL bytes. Invalid
+  patterns or text (exit 2) and symlinks or special rules files (exit 4) stop
+  creation before making a branch. If copying fails after creation, Phantom
+  exits 4 and **keeps** the workspace, note and any partial copies. Inspect
+  `phantom show NAME` and check the files before continuing or cleaning up.
 
 ## Notes
 
@@ -118,8 +169,11 @@ A workspace lives under `$XDG_DATA_HOME/phantom/workspaces`, or
 location outside the repository. Use UTF-8 paths without control characters.
 Each workspace gets an owner-only directory with a generated ID and a local
 `phantom/NAME-ID` branch. Its owner-only `phantom.json` record lives in the
-linked checkout's Git administration directory, not the source tree. Back up
-records separately if needed. Removing or pruning that registration manually
+linked checkout's Git administration directory, not the source tree. When
+Phantom can verify the primary checkout, it also saves its canonical path,
+device and inode in an owner-only `phantom-primary.json` there, even with
+`--no-include`. This lets later creations verify the source without guessing.
+Back up records separately if needed. Manually removing the registration
 also loses the note. `list` reads records; named operations verify the checkout
 and its registration. If a directory has been moved or replaced, inspect
 `git worktree list --porcelain` and restore the original path and registration

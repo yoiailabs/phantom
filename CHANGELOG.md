@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- `phantom create` copies ignored files selected by the primary checkout's
+  `.worktreeinclude` once, without overwriting existing files. The new workspace
+  must ignore them too. Use `--no-include` to skip copying. Even unchanged
+  copies are protected by `remove`.
+
 ## v9.0.0-preview.1 (2026-12-27)
 
 ### Changed (Breaking)

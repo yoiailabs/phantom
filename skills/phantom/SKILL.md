@@ -21,7 +21,18 @@ phantom path login
 `list` shows names, bases and the first nonblank line of each note. `show`
 includes the whole note, branch and absolute path. If a name is taken, read its
 note and confirm it is the same task before reusing it. `create` prints the
-absolute path; the new workspace starts clean, without the caller's local edits.
+absolute path. It starts from the base commit, not the caller's edits.
+
+Check `.worktreeinclude` in the primary checkout before `create`. It selects
+local files to copy once using gitignore-style patterns (e.g. `/.env`,
+`config/**/*.local`, `!config/prod.local`). Only regular files ignored by Git
+in both checkouts qualify. If the primary can't be verified or the new
+workspace has skipped index entries, nothing is copied. If in doubt, run
+`create` from the primary checkout to use its rules.
+Use `phantom create review --no-include` to skip copying when the task
+doesn't need local data or the code is untrusted.
+If copying fails after creation, use `phantom show NAME` to inspect the
+retained workspace. Do not print secrets or paste them into notes.
 
 `phantom create check --base develop` overrides the base for one workspace.
 `phantom config get base` shows the effective default. To change it for this
@@ -55,7 +66,8 @@ phantom remove login
 
 Only remove a workspace when the task is finished and cleanup is authorized.
 Save any needed note first. The branch and commits remain; the directory and
-note do not. If refused, inspect the files with
+note do not. Even unchanged copies from `.worktreeinclude` block removal.
+If refused, inspect the files with
 `phantom exec login -- git -c core.ignoreCase=false status --ignored -uall`.
 Check for pending commands, note input or local files inside submodules. Do
 not discard files to force cleanup.
