@@ -4,9 +4,21 @@
 
 [English](README.md) · [コマンドリファレンス](docs/commands.md) · [エージェント用スキル](skills/phantom/SKILL.md)
 
+## プレビュー版をインストールする
+
+[Phantom v9.0.0-preview.1](https://github.com/yoiailabs/phantom/releases/tag/v9.0.0-preview.1) は macOS と Linux（arm64 / x64）向けのプレビュー版です。Git 2.44 以降が必要です。新しいバージョンの GitHub CLI にログインし、空のディレクトリで次のコマンドを実行すると、配布元を検証してインストールできます。既存の `~/.local/bin/phantom` は置き換わることがあるので、先に確認してください。
+
+```sh
+gh release download v9.0.0-preview.1 --repo yoiailabs/phantom --pattern install.sh &&
+gh attestation verify install.sh --repo yoiailabs/phantom --signer-workflow yoiailabs/phantom/.github/workflows/release-compile.yml &&
+sh install.sh --version v9.0.0-preview.1 --verify-attestation
+```
+
+必要に応じて `~/.local/bin` を `PATH` に追加してください。リリースページからお使いの環境に合うアーカイブをダウンロードし、`SHA256SUMS` と照合する方法もあります。
+
 ## ソースからビルド
 
-このバージョンの Phantom は**未リリース**です。macOS または Linux で Git 2.44 以降と `rust-toolchain.toml` で指定されたバージョンの Rust を用意し、このリポジトリで次を実行します。
+自分でビルドする場合は、`rust-toolchain.toml` で指定されたバージョンの Rust を用意し、このリポジトリで次を実行します。
 
 ```sh
 cargo build --locked
