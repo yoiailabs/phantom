@@ -3,6 +3,7 @@
 Thumbs.db
 
 # Build output
+build/
 /target/
 node_modules
 __pycache__/
