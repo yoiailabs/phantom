@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v9.0.0-preview.1 (2026-12-27)
+
 ### Changed (Breaking)
 
 - Rebuild as `phantom`, a local workspace CLI and bundled reference skill.

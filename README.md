@@ -6,10 +6,26 @@ uses Git worktrees underneath; it does not launch agents, open PRs or merge code
 
 [日本語](README.ja.md) · [CLI reference](docs/commands.md) · [Agent skill](skills/phantom/SKILL.md)
 
+## Install the preview
+
+[Phantom v9.0.0-preview.1](https://github.com/yoiailabs/phantom/releases/tag/v9.0.0-preview.1)
+requires Git 2.44+ on macOS or Linux (arm64 or x64). This is an opt-in
+prerelease. Sign in with a recent version of GitHub CLI, then verify and
+install the preview from an empty directory. Check for an existing
+`~/.local/bin/phantom` first: the installer can replace it.
+
+```sh
+gh release download v9.0.0-preview.1 --repo yoiailabs/phantom --pattern install.sh &&
+gh attestation verify install.sh --repo yoiailabs/phantom --signer-workflow yoiailabs/phantom/.github/workflows/release-compile.yml &&
+sh install.sh --version v9.0.0-preview.1 --verify-attestation
+```
+
+Add `~/.local/bin` to your `PATH` if needed. Alternatively, download the
+archive for your platform from the release and verify it against `SHA256SUMS`.
+
 ## Build from source
 
-This version of Phantom is **unreleased**. Build it from source on macOS or
-Linux with Git 2.44+ and the Rust version pinned in `rust-toolchain.toml`.
+To build instead, use the Rust version pinned in `rust-toolchain.toml`.
 From this checkout:
 
 ```sh

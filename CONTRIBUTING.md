@@ -50,10 +50,16 @@ All merges use `--match-head-commit` with the verified full SHA. See [risk-tiers
 
 ## Distribution boundaries
 
-This rebuild is source-only. Do not bump versions in feature PRs. A future
-breaking release needs a separate major version PR (`chore(version): vX.Y.Z`)
-that updates Cargo.toml and Cargo.lock together. Review it under the same
-policy. Merging does not tag or publish.
+Keep version changes in a dedicated PR (`chore(version): vX.Y.Z`; prerelease
+suffixes are allowed). Update the `phantom` version in Cargo.toml and Cargo.lock
+together, promote the changelog entries and check both installation guides.
+Review it under the same policy. Merging does not tag or publish.
+
+For a preview, target the full SHA of the reviewed merge commit in a GitHub
+prerelease draft. Check the draft, version and release notes before dispatching
+`release-compile.yml` on `main` with the exact tag and `make_latest=false`.
+Verify the published tag, assets and attestations, and confirm that the
+stable Latest release is unchanged.
 
 The existing packaging workflow's PR path builds and smoke-tests four targets;
 only a separate, explicitly authorized manual dispatch against a reviewed draft
