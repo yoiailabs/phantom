@@ -736,16 +736,16 @@ fn version_identifies_the_phantom_source_build() {
             .output()
             .unwrap(),
     );
-    assert!(out.starts_with(concat!("phantom v", env!("CARGO_PKG_VERSION"), "+dev")));
+    let version = concat!("phantom v", env!("CARGO_PKG_VERSION"));
     let rev = Command::new("git")
         .args(["rev-parse", "--short=7", "HEAD"])
         .output()
         .unwrap();
     if rev.status.success() {
-        assert!(
-            out.contains(String::from_utf8_lossy(&rev.stdout).trim_end()),
-            "{out}"
-        );
+        let sha = String::from_utf8(rev.stdout).unwrap();
+        assert_eq!(out.trim_end(), format!("{version} ({})", sha.trim_end()));
+    } else {
+        assert_eq!(out.trim_end(), version);
     }
 }
 

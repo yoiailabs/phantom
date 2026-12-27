@@ -20,7 +20,7 @@ use serde_json::json;
 
 /// Named workspaces for coding agents.
 #[derive(Parser)]
-#[command(name = "phantom", version = concat!("v", env!("CARGO_PKG_VERSION"), "+dev", env!("PHANTOM_BUILD")))]
+#[command(name = "phantom", version = concat!("v", env!("CARGO_PKG_VERSION"), env!("PHANTOM_BUILD")))]
 struct Cli {
     /// Print JSON instead of text. Child streams from exec always pass through.
     #[arg(long, global = true)]
